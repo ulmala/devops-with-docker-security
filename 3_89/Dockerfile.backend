@@ -1,0 +1,22 @@
+# Build stage: compile a statically linked binary
+FROM golang:1.16-alpine AS build-stage
+
+WORKDIR /usr/src/app
+
+COPY code/example-backend .
+
+RUN CGO_ENABLED=0 go build -o server
+
+# Final stage: an empty image with only the binary
+FROM scratch
+
+COPY --from=build-stage /usr/src/app/server /server
+
+ENV REQUEST_ORIGIN=http://localhost:5001
+
+# scratch has no /etc/passwd, so use a numeric non-root uid
+USER 1000
+
+EXPOSE 8080
+
+CMD ["/server"]
